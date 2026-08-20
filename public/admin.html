@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hair Report — Admin</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0f1115;
+    color: #e5e7eb;
+    padding: 20px 16px 60px;
+  }
+  h1 { font-size: 20px; margin-bottom: 4px; }
+  .sub { color: #9ca3af; font-size: 13px; margin-bottom: 20px; }
+  .keybox {
+    display: flex; gap: 8px; margin-bottom: 20px;
+  }
+  input {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid #374151;
+    background: #1c1f26;
+    color: #fff;
+    font-size: 14px;
+  }
+  button {
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: none;
+    background: #7c3aed;
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #262b36; }
+  th { color: #9ca3af; font-weight: 600; font-size: 12px; text-transform: uppercase; }
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px;
+  }
+  .active { background: #052e1a; color: #4ade80; }
+  .inactive { background: #2e0505; color: #f87171; }
+  .totals { margin-top: 20px; color: #9ca3af; font-size: 13px; }
+  .err { color: #f87171; margin-top: 10px; font-size: 13px; }
+  .link {
+    color: #a78bfa; font-size: 12px; word-break: break-all;
+  }
+</style>
+</head>
+<body>
+  <h1>📊 Shop Dashboard</h1>
+  <div class="sub">Scan counts per shop — use this to invoice each barbershop monthly.</div>
+
+  <div class="keybox">
+    <input id="key" type="password" placeholder="Admin key" />
+    <button id="loadBtn">Load</button>
+  </div>
+  <div class="err" id="err"></div>
+
+  <table id="table" style="display:none;">
+    <thead>
+      <tr>
+        <th>Shop</th>
+        <th>Kiosk link</th>
+        <th>This month</th>
+        <th>All time</th>
+        <th>Fee</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <div class="totals" id="totals"></div>
+
+<script>
+const keyInput = document.getElementById('key');
+const savedKey = sessionStorage.getItem('adminKey');
+if (savedKey) keyInput.value = savedKey;
+
+document.getElementById('loadBtn').addEventListener('click', load);
+
+async function load() {
+  const key = keyInput.value.trim();
+  const err = document.getElementById('err');
+  err.textContent = '';
+  sessionStorage.setItem('adminKey', key);
+
+  try {
+    const res = await fetch('/api/admin/stats?key=' + encodeURIComponent(key));
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to load');
+
+    const rows = document.getElementById('rows');
+    rows.innerHTML = '';
+    const origin = window.location.origin;
+
+    data.shops.forEach((s) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${s.name}<br><span style="color:#9ca3af;font-size:12px;">${s.id}</span></td>
+        <td class="link">${origin}/?shop=${s.id}</td>
+        <td>${s.scansThisMonth}</td>
+        <td>${s.scansAllTime}</td>
+        <td>₹${s.monthlyFee}</td>
+        <td><span class="pill ${s.active ? 'active' : 'inactive'}">${s.active ? 'Active' : 'Inactive'}</span></td>
+      `;
+      rows.appendChild(tr);
+    });
+
+    document.getElementById('table').style.display = 'table';
+    document.getElementById('totals').textContent =
+      `Total scans: ${data.totalScans} · Unassigned (no ?shop= link used): ${data.unassignedScans}`;
+  } catch (e) {
+    err.textContent = e.message;
+    document.getElementById('table').style.display = 'none';
+  }
+}
+
+if (savedKey) load();
+</script>
+</body>
+</html>

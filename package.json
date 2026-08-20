@@ -1,0 +1,16 @@
+{
+  "name": "hair-report-app",
+  "version": "1.0.0",
+  "description": "Camera -> AI -> Hair Report -> QR code (V1)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.32.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "qrcode": "^1.5.4"
+  }
+}

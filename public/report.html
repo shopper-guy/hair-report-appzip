@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Your Hair Report</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(160deg, #0f1115, #1c1030 60%, #2a0f2e);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  .wrap { width: 100%; max-width: 420px; }
+  h1 { color: #fff; text-align: center; font-size: 22px; margin-bottom: 18px; }
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+  }
+  .summary {
+    background: #fdf2f8;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 14px;
+    color: #1f2430;
+    margin-bottom: 14px;
+  }
+  .report-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .metric { background: #f7f5ff; border-radius: 12px; padding: 10px 12px; }
+  .metric .label { font-size: 12px; color: #6b7280; }
+  .metric .value { font-size: 15px; font-weight: 700; color: #1f2430; }
+  .tips { padding-left: 18px; font-size: 14px; color: #1f2430; }
+  .muted { color: #9ca3af; text-align: center; font-size: 13px; margin-top: 14px; }
+  .error { color: #b91c1c; text-align: center; padding: 30px 0; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>✨ మీ కేశ నివేదిక</h1>
+    <div class="card" id="card">లోడ్ అవుతోంది…</div>
+  </div>
+<script>
+const id = window.location.pathname.split('/').pop();
+
+fetch('/api/report/' + id)
+  .then((r) => {
+    if (!r.ok) throw new Error('నివేదిక కనుగొనబడలేదు');
+    return r.json();
+  })
+  .then((data) => {
+    const r = data.report;
+    const fields = [
+      ['కేశ రకం', r.hair_pattern],
+      ['ఫ్రిజ్', r.frizz],
+      ['చుండ్రు', r.flakes],
+      ['చీలిన కొనలు', r.split_ends],
+      ['సాంద్రత', r.density],
+      ['ఉపరితల దెబ్బ', r.surface_damage],
+    ];
+    const gridHtml = fields
+      .map(([label, value]) => `
+        <div class="metric">
+          <div class="label">${label}</div>
+          <div class="value">${value}</div>
+        </div>`)
+      .join('');
+    const tipsHtml = (r.tips || []).map((t) => `<li>${t}</li>`).join('');
+    const date = new Date(data.createdAt).toLocaleString();
+
+    document.getElementById('card').innerHTML = `
+      <div class="summary">${r.summary || ''}</div>
+      <div class="report-grid">${gridHtml}</div>
+      <strong style="font-size:14px;">మీ కోసం చిట్కాలు</strong>
+      <ul class="tips">${tipsHtml}</ul>
+      <div class="muted">${date} న రూపొందించబడింది · నివేదిక #${data.id}</div>
+    `;
+  })
+  .catch((err) => {
+    document.getElementById('card').innerHTML =
+      `<div class="error">${err.message}</div>`;
+  });
+</script>
+</body>
+</html>

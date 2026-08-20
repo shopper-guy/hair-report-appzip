@@ -1,0 +1,4 @@
+{
+  "demo": { "name": "Demo Shop", "monthlyFee": 0, "active": true },
+  "shop1": { "name": "Sri Sai Gents Parlour", "monthlyFee": 500, "active": true }
+}
